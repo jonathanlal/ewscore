@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Overview
 
-## Getting Started
+A micro web application that calculates the NEWS (National Early Warning Score) from three vital-sign measurements—body temperature, heart rate, and respiratory rate. The UI mirrors the provided Figma design, while a Next.js server action performs validation and scoring entirely on the server.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, React 19)
+- Tailwind CSS v4 for styling
+- Zod for schema validation
+- Vitest for unit tests
+
+## Why Server Actions?
+
+- **Single round trip:** a form posts directly to the server action. Next.js issues a POST to a generated API endpoint and streams back the updated component state.
+- **Shared types:** the same Zod schema parses raw `FormData`, ensuring the scoring logic only sees validated TEMP/HR/RR readings.
+- **Targeted updates:** only the form component re-renders after submission; the rest of the page stays static.
+
+## Running Locally
+
+Requires Node.js ≥ 20.9 (22 LTS recommended).
 
 ```bash
+nvm use 22       # or activate a compatible Node version manually
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit `http://localhost:3000` and enter measurements to see the calculated NEWS score with its risk banner.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run test -- --run
+```
 
-## Learn More
+Vitest covers the official example, band boundaries, and basic validation failures. Module aliases mirror the app through `vitest.config.ts`.
 
-To learn more about Next.js, take a look at the following resources:
+## Architecture Notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Shared schema:** `src/lib/news.ts` defines the measurement enum, scoring bands, Zod schema (`newsInputSchema`), and the `calculateNewsScore` helper. Risk thresholds are encoded as constants for easy auditing.
+- **Server action:** `submitNewsScore` (in `src/app/actions.ts`) normalises `FormData`, validates via Zod, and returns structured state to the client using `useActionState`.
+- **Client form:** `NewsCalculatorForm` renders uncontrolled inputs matching the Figma spec, announces errors through live regions, and displays the result banner.
+- **Typed mappings:** `src/lib/news-form-state.ts` stores the field ↔ measurement relationships so both client and server stay aligned.
+- **Testing:** `tests/news.spec.ts` exercises the scoring logic and validation pathways. The new `vitest.config.ts` exposes the `@/` alias to the test runner.
